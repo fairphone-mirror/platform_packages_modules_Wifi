@@ -158,6 +158,7 @@ java_sdk_library {
         "//vendor:__subpackages__",
         "//frameworks/base/packages/SystemUI",
         "//packages/apps/Settings",
+        "//packages/services/Telephony",
         "//frameworks/base/packages/SettingsLib",
         "//frameworks/opt/net/wifi/libs/WifiTrackerLib",
         "//frameworks/base/services/core",
