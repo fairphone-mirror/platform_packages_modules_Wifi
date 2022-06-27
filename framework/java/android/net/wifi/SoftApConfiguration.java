@@ -1060,7 +1060,10 @@ public final class SoftApConfiguration implements Parcelable {
             } else {
                 Preconditions.checkStringNotEmpty(passphrase);
                 if (securityType == SECURITY_TYPE_WPA2_PSK
-                        || securityType == SECURITY_TYPE_WPA3_SAE_TRANSITION) {
+                        || securityType == SECURITY_TYPE_WPA3_SAE_TRANSITION
+                        //modify by T2M yubin.ying for FP4S-227 20220627
+                        || securityType == SECURITY_TYPE_WPA3_SAE) {
+                        //modify by T2M yubin.ying for FP4S-227 20220627
                     if (passphrase.length() < PSK_MIN_LEN || passphrase.length() > PSK_MAX_LEN) {
                         throw new IllegalArgumentException(
                                 "Password size must be at least " + PSK_MIN_LEN
