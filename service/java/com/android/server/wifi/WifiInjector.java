@@ -1069,6 +1069,12 @@ public class WifiInjector {
     public LinkProbeManager getLinkProbeManager() {
         return mLinkProbeManager;
     }
+
+    @NonNull
+    public WifiKeyStore getWifiKeyStore() {
+        return mWifiKeyStore;
+    }
+
     public Context getContext() {
         return mContext;
     }
