@@ -210,6 +210,7 @@ public class SupplicantStaIfaceHalHidlImpl implements ISupplicantStaIfaceHal {
         synchronized (mLock) {
             mVerboseLoggingEnabled = verboseEnabled;
             mVerboseHalLoggingEnabled = halVerboseEnabled;
+            mPmkCacheManager.enableVerboseLogging(mVerboseLoggingEnabled);
             setLogLevel(mVerboseHalLoggingEnabled);
         }
     }
@@ -304,6 +305,7 @@ public class SupplicantStaIfaceHalHidlImpl implements ISupplicantStaIfaceHal {
         synchronized (mLock) {
             try {
                 mISupplicant = getSupplicantMockable();
+                setLogLevel(mVerboseHalLoggingEnabled);
             } catch (RemoteException e) {
                 Log.e(TAG, "ISupplicant.getService exception: " + e);
                 return false;
