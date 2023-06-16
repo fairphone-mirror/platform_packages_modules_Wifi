@@ -119,6 +119,9 @@ public class ScanRequestProxy {
     private final Map<String, ScanResult> mLastScanResultsMap = new HashMap<>();
     // external ScanResultCallback tracker
     private final RemoteCallbackList<IScanResultsCallback> mRegisteredScanResultsCallbacks;
+    // [FP5-1248] add-begin by qiancheng.zhao
+    public static final int CACHED_SCAN_RESULTS_MAX_AGE_IN_MILLIS = 180 * 1000;
+    // [FP5-1248] add-end by qiancheng.zhao
     // Global scan listener for listening to all scan requests.
     private class GlobalScanListener implements WifiScanner.ScanListener {
         @Override
@@ -507,8 +510,31 @@ public class ScanRequestProxy {
      */
     public List<ScanResult> getScanResults() {
         // return a copy to prevent external modification
-        return new ArrayList<>(mLastScanResultsMap.values());
+        // [FP5-1248] add-begin by qiancheng.zhao
+        //return new ArrayList<>(mLastScanResultsMap.values());
+        return filterScanResultsByAge();
+        // [FP5-1248] add-end by qiancheng.zhao
     }
+
+    // [FP5-1248] add-begin by qiancheng.zhao
+    private List<ScanResult> filterScanResultsByAge() {
+        List<ScanResult> scanList = new ArrayList<>();
+        long currentTimeInMillis = mClock.getElapsedSinceBootMillis();
+        synchronized (mLastScanResultsMap) {
+            for (ScanResult scanResult : mLastScanResultsMap.values()) {
+                if ((currentTimeInMillis - scanResult.timestamp / 1000)
+                        < CACHED_SCAN_RESULTS_MAX_AGE_IN_MILLIS) {
+                    scanList.add(scanResult);
+                }
+            }
+        }
+        if (mVerboseLoggingEnabled) {
+            Log.d(TAG, "mLastScanResultsMap.size = " + mLastScanResultsMap.size()
+                    + " filterScanResultsByAge.size =" + scanList.size());
+        }
+        return scanList;
+    }
+    // [FP5-1248] add-end by qiancheng.zhao
 
     /**
      * Return the ScanResult from the most recent access point scan for the provided bssid.
@@ -528,7 +554,9 @@ public class ScanRequestProxy {
      * Clear the stored scan results.
      */
     private void clearScanResults() {
-        mLastScanResultsMap.clear();
+        // [FP5-1248] modify-begin by qiancheng.zhao
+        //mLastScanResultsMap.clear();
+        // [FP5-1248] modify-end by qiancheng.zhao
         mLastScanTimestampForBgApps = 0;
         mLastScanTimestampsForFgApps.clear();
     }

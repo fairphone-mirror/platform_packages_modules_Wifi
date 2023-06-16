@@ -1204,6 +1204,11 @@ public class WifiConfigManager {
                 .setConnectChoice(externalConfig.getNetworkSelectionStatus().getConnectChoice());
         internalConfig.getNetworkSelectionStatus().setConnectChoiceRssi(
                 externalConfig.getNetworkSelectionStatus().getConnectChoiceRssi());
+        // [FP5-1248] add-begin by qiancheng.zhao
+        if (externalConfig.frequency != null) {
+            internalConfig.frequency = externalConfig.frequency;
+        }
+        // [FP5-1248] add-end by qiancheng.zhao
         internalConfig.setBssidAllowlist(externalConfig.getBssidAllowlistInternal());
         internalConfig.setRepeaterEnabled(externalConfig.isRepeaterEnabled());
     }
@@ -1270,6 +1275,11 @@ public class WifiConfigManager {
                 packageName != null ? packageName : mContext.getPackageManager().getNameForUid(uid);
         newInternalConfig.lastUpdated = mClock.getWallClockMillis();
         newInternalConfig.numRebootsSinceLastUse = 0;
+        // [FP5-1248] add-begin by qiancheng.zhao
+        if (externalConfig.frequency != null) {
+            newInternalConfig.frequency = externalConfig.frequency;
+        }
+        // [FP5-1248] add-end by qiancheng.zhao
         initRandomizedMacForInternalConfig(newInternalConfig);
         return newInternalConfig;
     }
@@ -4205,6 +4215,35 @@ public class WifiConfigManager {
         if (!internalConfig.enterpriseConfig.isEapMethodServerCertUsed()) return;
         internalConfig.enterpriseConfig.enableTrustOnFirstUse(enable);
     }
+
+    // [FP5-1248] add-begin by qiancheng.zhao
+    public Set<Integer> retrieveScanFrez() {
+        Set<Integer> channelSet = new HashSet<>();
+        List<WifiConfiguration> networks = new ArrayList<>(getInternalConfiguredNetworks());
+        for (WifiConfiguration config : networks) {
+            if (null == config.frequency) {
+                continue;
+            }
+            try {
+                if (config.frequency.contains(",")) {
+                    String[] tempFreq = config.frequency.split(",");
+                    for (String freq : tempFreq) {
+                        channelSet.add(Integer.parseInt(freq));
+                    }
+                } else {
+                    channelSet.add(Integer.parseInt(config.frequency));
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "faied to parse frequency:", e);
+            }
+        }
+        // add social channel
+        //channelSet.add(2412);
+        //channelSet.add(2437);
+        //channelSet.add(2462);
+        return channelSet;
+    }
+    // [FP5-1248] add-end by qiancheng.zhao
 
     /**
      * Add custom DHCP options.

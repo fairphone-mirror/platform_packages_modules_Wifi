@@ -1226,6 +1226,14 @@ public class WifiConfiguration implements Parcelable {
      */
     public boolean hiddenSSID;
 
+    // [FP5-1248] add-begin by qiancheng.zhao
+    /**
+     * frequency
+     * @hide
+     */
+    public String frequency;
+    // [FP5-1248] add-end by qiancheng.zhao
+
     /**
      * True if the network requires Protected Management Frames (PMF), false otherwise.
      * @hide
@@ -3200,6 +3208,7 @@ public class WifiConfiguration implements Parcelable {
         mDppConnector = new byte[0];
         mDppCSignKey = new byte[0];
         mDppNetAccessKey = new byte[0];
+        frequency = null; // [FP5-1248] add by qiancheng.zhao
     }
 
     /**
@@ -3270,6 +3279,7 @@ public class WifiConfiguration implements Parcelable {
                 .append(" CarrierId: ").append(this.carrierId)
                 .append(" SubscriptionId: ").append(this.subscriptionId)
                 .append(" SubscriptionGroup: ").append(this.mSubscriptionGroup)
+                .append(" Frequency: ").append(this.frequency) // [FP5-1248] add by qiancheng.zhao
                 .append('\n');
 
 
@@ -3946,6 +3956,7 @@ public class WifiConfiguration implements Parcelable {
             mDppConnector = source.mDppConnector.clone();
             mDppCSignKey = source.mDppCSignKey.clone();
             mDppNetAccessKey = source.mDppNetAccessKey.clone();
+            frequency = source.frequency; // [FP5-1248] add by qiancheng.zhao
         }
     }
 
@@ -4039,6 +4050,7 @@ public class WifiConfiguration implements Parcelable {
         dest.writeByteArray(mDppConnector);
         dest.writeByteArray(mDppCSignKey);
         dest.writeByteArray(mDppNetAccessKey);
+        dest.writeString(frequency);  // [FP5-1248] add by qiancheng.zhao
     }
 
     /** Implement the Parcelable interface {@hide} */
@@ -4134,6 +4146,7 @@ public class WifiConfiguration implements Parcelable {
                 config.mDppConnector = in.createByteArray();
                 config.mDppCSignKey = in.createByteArray();
                 config.mDppNetAccessKey = in.createByteArray();
+                config.frequency = in.readString(); // [FP5-1248] add by qiancheng.zhao
                 return config;
             }
 

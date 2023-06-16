@@ -4918,6 +4918,28 @@ public class ClientModeImpl extends StateMachine implements ClientMode {
                     mWifiInfo.setNetworkId(mLastNetworkId);
                     mWifiInfo.setMacAddress(mWifiNative.getMacAddress(mInterfaceName));
 
+                    // [FP5-1248] add-begin by qiancheng.zhao
+                    String newFrequency = "";
+                    int connectedFrequency = mWifiInfo.getFrequency();
+                    if (-1 != connectedFrequency) {
+                        newFrequency = String.valueOf(connectedFrequency);
+                        if (null == config.frequency) {
+                            config.frequency = newFrequency;
+                            logd("frequency has changed from null to " + config.frequency);
+                            mWifiConfigManager.addOrUpdateNetwork(config, Process.SYSTEM_UID);
+                        } else if (null != config.frequency && config.frequency.indexOf(
+                                newFrequency) == -1) {
+                            config.frequency = config.frequency + "," + newFrequency;
+                            logd("frequency has changed. frequency is " + config.frequency);
+                            mWifiConfigManager.addOrUpdateNetwork(config, Process.SYSTEM_UID);
+                        }
+                    }
+                    if (config.hiddenSSID) {
+                        config.frequency = getFreqFromScanResult(config);
+                        mWifiConfigManager.addOrUpdateNetwork(config, Process.SYSTEM_UID);
+                    }
+                    // [FP5-1248] add-begin by qiancheng.zhao
+
                     ScanDetailCache scanDetailCache =
                             mWifiConfigManager.getScanDetailCacheForNetwork(config.networkId);
                     ScanResult scanResult = null;
@@ -7515,6 +7537,35 @@ public class ClientModeImpl extends StateMachine implements ClientMode {
         mWifiConfigManager.setRecentFailureAssociationStatus(netId, reason);
 
     }
+
+    // [FP5-1248] add-begin by qiancheng.zhao
+    public String getFreqFromScanResult(WifiConfiguration config) {
+        if (null == config.SSID) {
+            return null;
+        }
+        List<ScanResult> results = mScanRequestProxy.getScanResults();
+        String frequency = null;
+        int count = 0;
+        if (results != null) {
+            for (ScanResult result : results) {
+                // Ignore hidden and ad-hoc networks.
+                if (result.SSID == null || result.SSID.length() == 0) {
+                    continue;
+                }
+                if (config.SSID.equals("\"" + result.SSID + "\"")) {
+                    count++;
+                    if (1 == count) {
+                        frequency = String.valueOf(result.frequency);
+                    } else {
+                        frequency = frequency + "," + result.frequency;
+                    }
+                }
+            }
+            log("getFreqFromScanResult frequency = " + frequency);
+        }
+        return frequency;
+    }
+    // [FP5-1248] add-begin by qiancheng.zhao
 
     private void setSelectedRcoiForPasspoint(WifiConfiguration config) {
         // Only relevant for Passpoint providers with roaming consortium subscriptions
