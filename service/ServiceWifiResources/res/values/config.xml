@@ -202,7 +202,7 @@
     <!-- List of allowed channels in 5GHz band for softap. If the device doesn't want to restrict
          channels this should be empty. Values is a comma separated channel string and/or channel
          range string like '36-48,149'. -->
-    <string  translatable="false" name="config_wifiSoftap5gChannelList"></string>
+    <string  translatable="false" name="config_wifiSoftap5gChannelList">36-48</string>
 
     <!-- List of allowed channels in 6GHz band for softap. If the device doesn't want to restrict
          channels this should be empty. Values is a comma separated channel string and/or channel
