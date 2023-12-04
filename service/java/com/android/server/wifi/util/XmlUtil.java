@@ -369,6 +369,9 @@ public class XmlUtil {
         public static final String XML_TAG_DELETION_PRIORITY = "DeletionPriority";
         public static final String XML_TAG_NUM_REBOOTS_SINCE_LAST_USE = "NumRebootsSinceLastUse";
 
+        // [FP5-1248] add-begin by qiancheng.zhao
+        public static final String XML_TAG_FREQUENCY = "Frequency";
+        // [FP5-1248] add-end by qiancheng.zhao
         public static final String XML_TAG_IS_TRUSTED = "Trusted";
         public static final String XML_TAG_IS_OEM_PAID = "OemPaid";
         public static final String XML_TAG_IS_OEM_PRIVATE = "OemPrivate";
@@ -594,6 +597,9 @@ public class XmlUtil {
             XmlUtil.writeNextValue(
                     out, XML_TAG_DELETION_PRIORITY,
                     configuration.getDeletionPriority());
+            // [FP5-1248] add-begin by qiancheng.zhao
+            XmlUtil.writeNextValue(out, XML_TAG_FREQUENCY, configuration.frequency);
+            // [FP5-1248] add-end by qiancheng.zhao
             XmlUtil.writeNextValue(
                     out, XML_TAG_NUM_REBOOTS_SINCE_LAST_USE,
                     configuration.numRebootsSinceLastUse);
@@ -1024,6 +1030,11 @@ public class XmlUtil {
                             configuration.setSubscriptionGroup(
                                     ParcelUuid.fromString((String) value));
                             break;
+                        // [FP5-1248] add-begin by qiancheng.zhao
+                        case XML_TAG_FREQUENCY:
+                            configuration.frequency = (String) value;
+                            break;
+                        // [FP5-1248] add-end by qiancheng.zhao
                         case XML_TAG_BSSID_ALLOW_LIST:
                             configuration.setBssidAllowlist(
                                     covertStringListToMacAddressList((List<String>) value));

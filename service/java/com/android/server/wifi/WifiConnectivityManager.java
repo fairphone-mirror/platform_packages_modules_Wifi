@@ -232,6 +232,12 @@ public class WifiConnectivityManager {
     // Device configs
     private boolean mWaitForFullBandScanResults = false;
 
+    // [FP5-1248] add-begin by qiancheng.zhao
+    private boolean mStartPartialScan = false;
+    private int mHasNotScanResultCount = 0;
+    private boolean mRetryPartialScanForFirstFailed = false;
+    // [FP5-1248] add-end by qiancheng.zhao
+
     // scan schedule and scan type override set via WifiManager#setScreenOnScanSchedule
     private int[] mExternalSingleScanScheduleSec;
     private int[] mExternalSingleScanType;
@@ -788,9 +794,25 @@ public class WifiConnectivityManager {
             }
             connectToNetworkForPrimaryCmmUsingMbbIfAvailable(candidate);
             handleScanResultsWithCandidate(handleScanResultsListener);
+            // [FP5-1248] add-begin by qiancheng.zhao
+            mStartPartialScan = false;
+            mHasNotScanResultCount = 0;
+            // [FP5-1248] add-end by qiancheng.zhao
         } else {
             localLog(listenerName + ":  No candidate");
             handleScanResultsWithNoCandidate(handleScanResultsListener);
+            // [FP5-1248] add-begin by qiancheng.zhao
+            List<WifiConfiguration> saveConfigs = mConfigManager.getSavedNetworks(Process.SYSTEM_UID);
+            if(0 != saveConfigs.size()){
+                localLog("There are saved configs but no candidates, try full scan");
+                mStartPartialScan = false;
+                if (mHasNotScanResultCount++ < 1) {
+                    scheduleDelayedConnectivityScan(RESTART_SCAN_DELAY_MS);
+                } else {
+                    localLog("There are saved configs but no candidates, try full scan now 1 time");
+                }
+                // [FP5-1248] add-end by qiancheng.zhao
+            }
         }
     }
 
@@ -930,6 +952,11 @@ public class WifiConnectivityManager {
             if (results != null && results.length > 0) {
                 isFullBandScanResults =
                         WifiScanner.isFullBandScan(results[0].getScannedBandsInternal(), true);
+            } else {
+                // [FP5-1248] add-begin by qiancheng.zhao
+                Log.i(TAG, "the scan result is null, start full scan");
+                mStartPartialScan = false;
+                // [FP5-1248] add-end by qiancheng.zhao
             }
             // Full band scan results only.
             if (mWaitForFullBandScanResults) {
@@ -1047,7 +1074,14 @@ public class WifiConnectivityManager {
         public void onFailure(int reason, String description) {
             localLog("SingleScanListener onFailure:"
                     + " reason: " + reason + " description: " + description);
-
+            // [FP5-1248] add-begin by qiancheng.zhao
+            if (mStartPartialScan && mRetryPartialScanForFirstFailed) {
+                Log.d(TAG, "First partial scan failed, try again immediately");
+                mRetryPartialScanForFirstFailed = false;
+                startPeriodicSingleScan();
+                return;
+            }
+            // [FP5-1248] add-end by qiancheng.zhao
             // reschedule the scan
             if (mSingleScanRestartCount++ < MAX_SCAN_RESTART_ALLOWED && mScreenOn) {
                 scheduleDelayedSingleScan(mIsFullBandScan);
@@ -1370,6 +1404,13 @@ public class WifiConnectivityManager {
         mPnoScanListener = new PnoScanListener();
         mInternalPnoScanListener = new WifiScannerInternal.ScanListener(mPnoScanListener,
                 mEventHandler);
+        // [FP5-1248] add-begin by qiancheng.zhao
+        List<WifiConfiguration> saveConfigs = mConfigManager.getSavedNetworks(Process.SYSTEM_UID);
+        if (0 == saveConfigs.size()) {
+            localLog("No saved configs, need full scan");
+            mStartPartialScan = false;
+        }
+        // [FP5-1248] add-end by qiancheng.zhao
     }
 
     @NonNull
@@ -1997,6 +2038,23 @@ public class WifiConnectivityManager {
         return channelSet;
     }
 
+    // [FP5-1248] add-begin by qiancheng.zhao
+    private boolean setScanChannelsForTct(ScanSettings settings) {
+        Set<Integer> freqs = mConfigManager.retrieveScanFrez();
+        if (freqs != null && freqs.size() != 0) {
+            int index = 0;
+            settings.channels = new WifiScanner.ChannelSpec[freqs.size()];
+            for (Integer freq : freqs) {
+                settings.channels[index++] = new WifiScanner.ChannelSpec(freq);
+            }
+            return true;
+        } else {
+            Log.d(TAG, "No save configs");
+            return false;
+        }
+    }
+    // [FP5-1248] add-end by qiancheng.zhao
+
     // Watchdog timer handler
     private void watchdogHandler() {
         // Schedule the next timer and start a single scan if we are in disconnected state.
@@ -2047,7 +2105,9 @@ public class WifiConnectivityManager {
 
         long currentTimeStamp = mClock.getElapsedSinceBootMillis();
 
-        if (mLastPeriodicSingleScanTimeStamp != RESET_TIME_STAMP) {
+        // [FP5-1248] modify-begin by qiancheng.zhao
+        if (mLastPeriodicSingleScanTimeStamp != RESET_TIME_STAMP && !mStartPartialScan) {
+            // [FP5-1248] modify-end by qiancheng.zhao
             long msSinceLastScan = currentTimeStamp - mLastPeriodicSingleScanTimeStamp;
             if (msSinceLastScan < getScheduledSingleScanIntervalMs(0)) {
                 localLog("Last periodic single scan started " + msSinceLastScan
@@ -2060,6 +2120,13 @@ public class WifiConnectivityManager {
 
         boolean isScanNeeded = true;
         boolean isFullBandScan = true;
+
+        // [FP5-1248] add-begin by qiancheng.zhao
+        if (mStartPartialScan) {
+            Log.d(TAG, "mStartPartialScan is true, trigger partial scan");
+            isFullBandScan = false;
+        }
+        // [FP5-1248] add-end by qiancheng.zhao
 
         boolean isShortTimeSinceLastNetworkSelection =
                 ((currentTimeStamp - mLastNetworkSelectionTimeStamp)
@@ -2231,7 +2298,9 @@ public class WifiConnectivityManager {
 
         ScanSettings settings = new ScanSettings();
         if (!isFullBandScan) {
-            if (!setScanChannels(settings)) {
+            // [FP5-1248] modify-begin by qiancheng.zhao
+            if (!setScanChannelsForTct(settings)) {
+                // [FP5-1248] modify-end by qiancheng.zhao
                 isFullBandScan = true;
                 // Skip the initial scan since no channel history available
                 setInitialScanState(INITIAL_SCAN_STATE_COMPLETE);
@@ -3346,6 +3415,18 @@ public class WifiConnectivityManager {
         }
         mWifiEnabled = enable;
         updateRunningState();
+        // [FP5-1248] add-begin by qiancheng.zhao
+        if (enable) {
+            List<WifiConfiguration> saveConfigs = mConfigManager.getSavedNetworks(Process.SYSTEM_UID);
+            if (0 == saveConfigs.size()) {
+                localLog("No saved configs, need full scan");
+                mStartPartialScan = false;
+            } else {
+                mStartPartialScan = true;
+                mRetryPartialScanForFirstFailed = true;
+            }
+        }
+        // [FP5-1248] add-end by qiancheng.zhao
     }
 
     /**

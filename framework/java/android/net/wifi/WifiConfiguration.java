@@ -1234,6 +1234,14 @@ public class WifiConfiguration implements Parcelable {
      */
     public boolean hiddenSSID;
 
+    // [FP5-1248] add-begin by qiancheng.zhao
+    /**
+     * frequency
+     * @hide
+     */
+    public String frequency;
+    // [FP5-1248] add-end by qiancheng.zhao
+
     /**
      * True if the network requires Protected Management Frames (PMF), false otherwise.
      * @hide
@@ -3250,6 +3258,7 @@ public class WifiConfiguration implements Parcelable {
         mHasPreSharedKeyChanged = false;
         mEncryptedPreSharedKey = new byte[0];
         mEncryptedPreSharedKeyIv = new byte[0];
+        frequency = null; // [FP5-1248] add by qiancheng.zhao
     }
 
     /**
@@ -3322,6 +3331,7 @@ public class WifiConfiguration implements Parcelable {
                 .append(" SubscriptionGroup: ").append(this.mSubscriptionGroup)
                 .append(" Currently Connected: ").append(this.isCurrentlyConnected)
                 .append(" User Selected: ").append(this.mIsUserSelected)
+                .append(" Frequency: ").append(this.frequency) // [FP5-1248] add by qiancheng.zhao
                 .append('\n');
 
 
@@ -4015,6 +4025,7 @@ public class WifiConfiguration implements Parcelable {
                     ? source.mEncryptedPreSharedKey.clone() : new byte[0];
             mEncryptedPreSharedKeyIv = source.mEncryptedPreSharedKeyIv != null
                     ? source.mEncryptedPreSharedKeyIv.clone() : new byte[0];
+            frequency = source.frequency; // [FP5-1248] add by qiancheng.zhao
         }
     }
 
@@ -4112,6 +4123,7 @@ public class WifiConfiguration implements Parcelable {
         dest.writeBoolean(mHasPreSharedKeyChanged);
         dest.writeByteArray(mEncryptedPreSharedKey);
         dest.writeByteArray(mEncryptedPreSharedKeyIv);
+        dest.writeString(frequency);  // [FP5-1248] add by qiancheng.zhao
     }
 
     /** Implement the Parcelable interface {@hide} */
@@ -4229,6 +4241,7 @@ public class WifiConfiguration implements Parcelable {
                 if (config.mEncryptedPreSharedKeyIv == null) {
                     config.mEncryptedPreSharedKeyIv = new byte[0];
                 }
+                config.frequency = in.readString(); // [FP5-1248] add by qiancheng.zhao
                 return config;
             }
 
