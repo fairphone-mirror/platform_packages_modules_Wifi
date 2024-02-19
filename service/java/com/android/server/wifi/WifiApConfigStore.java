@@ -404,6 +404,12 @@ public class WifiApConfigStore {
             }
         }
 
+        // START 20240219 zxue [WLAN] Set default band to 5GHz band
+        if (ApConfigUtil.isBandSupported(SoftApConfiguration.BAND_5GHZ, mContext)) {
+		configBuilder.setBand(SoftApConfiguration.BAND_5GHZ);
+        }
+	 // END 20240219 zxue [WLAN] Set default band to 5GHz band
+
         configBuilder.setUserConfiguration(false);
         return configBuilder.build();
     }
