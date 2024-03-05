@@ -1770,6 +1770,10 @@ public class WifiConfigManager {
             Log.e(TAG, "UID " + uid + " not visible to the current user");
             return false;
         }
+        if ("com.google.android.setupwizard".equals(packageName)) {
+            Log.e(TAG, "Not allow google setupwizard to remove network");
+            return false;
+        }
         WifiConfiguration config = getInternalConfiguredNetwork(networkId);
         if (config == null) {
             return false;
