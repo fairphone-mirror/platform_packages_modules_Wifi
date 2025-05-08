@@ -1453,6 +1453,7 @@ public final class SoftApConfiguration implements Parcelable {
             Preconditions.checkStringNotEmpty(ssid);
             Preconditions.checkArgument(StandardCharsets.UTF_8.newEncoder().canEncode(ssid));
             mWifiSsid = WifiSsid.fromUtf8Text(ssid);
+            Log.d(TAG, "Update ssid: " + ssid, new Exception());
             return this;
         }
 
@@ -1473,6 +1474,7 @@ public final class SoftApConfiguration implements Parcelable {
                 throw new UnsupportedOperationException();
             }
             mWifiSsid = wifiSsid;
+            Log.d(TAG, "Update ssid: " + wifiSsid, new Exception());
             return this;
         }
 
