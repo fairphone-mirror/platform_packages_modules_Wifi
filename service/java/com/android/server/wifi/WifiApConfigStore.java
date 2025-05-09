@@ -33,10 +33,8 @@ import android.net.wifi.SoftApCapability;
 import android.net.wifi.SoftApConfiguration;
 import android.net.wifi.SoftApConfiguration.BandType;
 import android.net.wifi.WifiSsid;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Process;
-import android.os.SystemProperties;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.SparseIntArray;
@@ -430,14 +428,6 @@ public class WifiApConfigStore {
         configBuilder.setBand(generateDefaultBand(mContext));
         configBuilder.setSsid(mContext.getResources().getString(
                 R.string.wifi_tether_configure_ssid_default) + "_" + getRandomIntForDefaultSsid());
-
-        Log.e(TAG, "Try set default ssid on pruduct: " + Build.PRODUCT);
-        if ("FP6".equalsIgnoreCase(Build.PRODUCT)) {
-            String default_ssid = SystemProperties.get("ro.product.product.model");
-            configBuilder.setSsid(default_ssid);
-            Log.e(TAG, "Set default ssid: " + default_ssid);
-        }
-
         try {
             if (ApConfigUtil.isWpa3SaeSupported(mContext)) {
                 configBuilder.setPassphrase(generatePassword(),
